@@ -1,9 +1,11 @@
 import OpenAI from "openai";
 import { log } from "./terminal.ts";
-import { tools, runTool } from './tools.ts';
+import { TOOLS } from './coding.ts';
+import { runTool, type Input } from './tools.ts';
 process.loadEnvFile();
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, });
 const model = process.env.OPENAI_API_MODEL;
+const tools = TOOLS.map((entry) => entry.definition);
 
 export async function runAgent(messages: OpenAI.Responses.ResponseInput) {
     while (true) {
@@ -31,10 +33,11 @@ async function runTools(content: OpenAI.Responses.ResponseOutputItem[]) {
 
     for (const item of content) {
         if (item.type === 'function_call') {
-            log(` ${item.name} ${JSON.stringify(item.arguments)} `)
+            log(` ${item.name} ${item.arguments} `)
 
             try {
-                const output = await runTool(item.name, JSON.parse(item.arguments));
+                //const output = await runTool(item.name, JSON.parse(item.arguments));
+                const output = await runTool(TOOLS, item.name, JSON.parse(item.arguments) as Input);
                 results.push({ type: "function_call_output", call_id: item.call_id, output });
 
             } catch (err) {
